@@ -1,0 +1,1595 @@
+@page "/company/edit/{Id:long}"
+@using BlazorApp1.Models
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using Microsoft.EntityFrameworkCore
+@inject NavigationManager NavigationManager
+@inject ProtectedSessionStorage SessionStorage
+@inject IDbContextFactory<BlazorApp1.Data.BlazorApp1Context> DbFactory
+@inject IJSRuntime JSRuntime
+
+<div class="config-page-wrapper">
+    <!-- Ambient Background Effects -->
+    <div class="ambient-bg">
+        <div class="gradient-orb orb-1"></div>
+        <div class="gradient-orb orb-2"></div>
+        <div class="gradient-orb orb-3"></div>
+        <div class="mesh-overlay"></div>
+    </div>
+
+    <div class="config-container">
+        <!-- Premium Header -->
+        <header class="config-header">
+            <div class="header-content">
+                <div class="header-left">
+                    <nav class="breadcrumb-nav">
+                        <a href="/company" class="breadcrumb-link">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                                <polyline points="9,22 9,12 15,12 15,22"/>
+                            </svg>
+                            <span>Companies</span>
+                        </a>
+                        <svg class="breadcrumb-separator" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="9,18 15,12 9,6"/>
+                        </svg>
+                        <span class="breadcrumb-current">@(Id == 0 ? "New Company" : "Edit Configuration")</span>
+                    </nav>
+                    <h1 class="header-title">Company Configuration</h1>
+                    <p class="header-subtitle">Define corporate identity, tax registration, and location details</p>
+                </div>
+                <div class="header-right">
+                    <div class="status-indicator @(companyModel != null ? "status-ready" : "status-loading")">
+                        <div class="status-dot"></div>
+                        <span>@(companyModel != null ? "Ready" : "Loading")</span>
+                    </div>
+                    <div class="header-actions">
+                        <button class="icon-btn" title="Help Documentation">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                                <line x1="12" y1="17" x2="12.01" y2="17"/>
+                            </svg>
+                        </button>
+                        <button class="icon-btn" title="Settings">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="M12 1v6m0 6v6m11-7h-6m-6 0H1m15.36-5.36l-4.24 4.24m0 0L7.88 7.64m4.24 4.24l4.24 4.24m-8.48 0l4.24-4.24"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="header-decoration">
+                <div class="decoration-line"></div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="config-main">
+            @if (companyModel == null)
+            {
+                <div class="loading-state">
+                    <div class="loader-container">
+                        <div class="loader-ring">
+                            <div class="loader-ring-inner"></div>
+                        </div>
+                        <div class="loader-pulse"></div>
+                    </div>
+                    <h3 class="loading-title">Initializing Configuration</h3>
+                    <p class="loading-text">Retrieving company data from secure storage</p>
+                    <div class="loading-progress">
+                        <div class="progress-bar"></div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <EditForm Model="@companyModel" OnValidSubmit="HandleUpdate" class="config-form">
+                    <DataAnnotationsValidator />
+
+                    <!-- Progress Indicator -->
+                    <div class="form-progress">
+                        <div class="progress-track">
+                            <div class="progress-fill" style="width: @CalculateProgress()%"></div>
+                        </div>
+                        <span class="progress-label">@CalculateProgress()% Complete</span>
+                    </div>
+
+                    <!-- Section 1: Corporate Identity -->
+                    <section class="form-section @(showGeneral ? "section-expanded" : "section-collapsed")">
+                        <div class="section-header" @onclick="ToggleGeneral">
+                            <div class="section-header-left">
+                                <div class="section-number">01</div>
+                                <div class="section-icon">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                                        <circle cx="12" cy="7" r="4"/>
+                                    </svg>
+                                </div>
+                                <div class="section-info">
+                                    <h3 class="section-title">Corporate Identity</h3>
+                                    <p class="section-desc">Legal name, registration code, and tax identifiers</p>
+                                </div>
+                            </div>
+                            <div class="section-header-right">
+                                <div class="section-status @(IsSectionComplete("general") ? "complete" : "incomplete")">
+                                    @if (IsSectionComplete("general"))
+                                    {
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                            <polyline points="20,6 9,17 4,12"/>
+                                        </svg>
+                                    }
+                                </div>
+                                <div class="section-toggle">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="@(showGeneral ? "18,15 12,9 6,15" : "6,9 12,15 18,9")"/>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (showGeneral)
+                        {
+                            <div class="section-content">
+                                <div class="field-grid">
+                                    <!-- Company Name -->
+                                    <div class="field-wrapper field-large">
+                                        <div class="input-container @(IsFieldFocused("companyName") ? "focused" : "") @(!string.IsNullOrEmpty(companyModel.CompanyName) ? "has-value" : "")">
+                                            <div class="input-icon">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                                                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                                                </svg>
+                                            </div>
+                                            <InputText @bind-Value="companyModel.CompanyName" 
+                                                       class="premium-input" 
+                                                       placeholder=" "
+                                                       @onfocus="() => SetFieldFocus('companyName', true)"
+                                                       @onblur="() => SetFieldFocus('companyName', false)" />
+                                            <label class="input-label">Company Legal Name</label>
+                                            <div class="input-highlight"></div>
+                                            <div class="input-border"></div>
+                                        </div>
+                                        <ValidationMessage For="@(() => companyModel.CompanyName)" class="field-error" />
+                                        <span class="field-hint">Enter the full registered legal name of the company</span>
+                                    </div>
+
+                                    <!-- Company Code -->
+                                    <div class="field-wrapper">
+                                        <div class="input-container @(IsFieldFocused("companyCode") ? "focused" : "") @(!string.IsNullOrEmpty(companyModel.CompanyCode) ? "has-value" : "")">
+                                            <div class="input-icon">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <polyline points="16,18 22,12 16,6"/>
+                                                    <polyline points="8,6 2,12 8,18"/>
+                                                </svg>
+                                            </div>
+                                            <InputText @bind-Value="companyModel.CompanyCode" 
+                                                       class="premium-input mono-text" 
+                                                       placeholder=" "
+                                                       @onfocus="() => SetFieldFocus('companyCode', true)"
+                                                       @onblur="() => SetFieldFocus('companyCode', false)" />
+                                            <label class="input-label">Company Code</label>
+                                            <div class="input-highlight"></div>
+                                            <div class="input-border"></div>
+                                        </div>
+                                        <span class="field-hint">Unique identifier for internal systems</span>
+                                    </div>
+
+                                    <!-- GSTIN Number -->
+                                    <div class="field-wrapper">
+                                        <div class="input-container @(IsFieldFocused("gstin") ? "focused" : "") @(!string.IsNullOrEmpty(companyModel.GSTINNo) ? "has-value" : "")">
+                                            <div class="input-icon">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                                    <polyline points="14,2 14,8 20,8"/>
+                                                    <line x1="16" y1="13" x2="8" y2="13"/>
+                                                    <line x1="16" y1="17" x2="8" y2="17"/>
+                                                    <polyline points="10,9 9,9 8,9"/>
+                                                </svg>
+                                            </div>
+                                            <InputText @bind-Value="companyModel.GSTINNo" 
+                                                       class="premium-input mono-text" 
+                                                       placeholder=" "
+                                                       @onfocus="() => SetFieldFocus('gstin', true)"
+                                                       @onblur="() => SetFieldFocus('gstin', false)" />
+                                            <label class="input-label">GSTIN Number</label>
+                                            <div class="input-highlight"></div>
+                                            <div class="input-border"></div>
+                                            <div class="input-suffix">
+                                                <span class="suffix-badge">TAX ID</span>
+                                            </div>
+                                        </div>
+                                        <span class="field-hint">15-digit Goods and Services Tax Identification Number</span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </section>
+
+                    <!-- Section 2: Primary Location -->
+                    <section class="form-section @(showAddress ? "section-expanded" : "section-collapsed")">
+                        <div class="section-header" @onclick="ToggleAddress">
+                            <div class="section-header-left">
+                                <div class="section-number">02</div>
+                                <div class="section-icon accent-2">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                                        <circle cx="12" cy="10" r="3"/>
+                                    </svg>
+                                </div>
+                                <div class="section-info">
+                                    <h3 class="section-title">Primary Location</h3>
+                                    <p class="section-desc">Registered office address and geographical information</p>
+                                </div>
+                            </div>
+                            <div class="section-header-right">
+                                <div class="section-status @(IsSectionComplete("address") ? "complete" : "incomplete")">
+                                    @if (IsSectionComplete("address"))
+                                    {
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                            <polyline points="20,6 9,17 4,12"/>
+                                        </svg>
+                                    }
+                                </div>
+                                <div class="section-toggle">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="@(showAddress ? "18,15 12,9 6,15" : "6,9 12,15 18,9")"/>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (showAddress)
+                        {
+                            <div class="section-content">
+                                <div class="field-grid">
+                                    <!-- Street Address -->
+                                    <div class="field-wrapper field-full">
+                                        <div class="input-container @(IsFieldFocused("address") ? "focused" : "") @(!string.IsNullOrEmpty(companyModel.CAdd1) ? "has-value" : "")">
+                                            <div class="input-icon">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                                                    <polyline points="9,22 9,12 15,12 15,22"/>
+                                                </svg>
+                                            </div>
+                                            <InputText @bind-Value="companyModel.CAdd1" 
+                                                       class="premium-input" 
+                                                       placeholder=" "
+                                                       @onfocus="() => SetFieldFocus('address', true)"
+                                                       @onblur="() => SetFieldFocus('address', false)" />
+                                            <label class="input-label">Street Address</label>
+                                            <div class="input-highlight"></div>
+                                            <div class="input-border"></div>
+                                        </div>
+                                        <span class="field-hint">Building number, street name, and locality</span>
+                                    </div>
+
+                                    <!-- City -->
+                                    <div class="field-wrapper">
+                                        <div class="input-container @(IsFieldFocused("city") ? "focused" : "") @(!string.IsNullOrEmpty(companyModel.CCity) ? "has-value" : "")">
+                                            <div class="input-icon">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <line x1="18" y1="20" x2="18" y2="10"/>
+                                                    <line x1="12" y1="20" x2="12" y2="4"/>
+                                                    <line x1="6" y1="20" x2="6" y2="14"/>
+                                                </svg>
+                                            </div>
+                                            <InputText @bind-Value="companyModel.CCity" 
+                                                       class="premium-input" 
+                                                       placeholder=" "
+                                                       @onfocus="() => SetFieldFocus('city', true)"
+                                                       @onblur="() => SetFieldFocus('city', false)" />
+                                            <label class="input-label">City</label>
+                                            <div class="input-highlight"></div>
+                                            <div class="input-border"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- State -->
+                                    <div class="field-wrapper">
+                                        <div class="input-container @(IsFieldFocused("state") ? "focused" : "") @(!string.IsNullOrEmpty(companyModel.CState) ? "has-value" : "")">
+                                            <div class="input-icon">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <circle cx="12" cy="12" r="10"/>
+                                                    <line x1="2" y1="12" x2="22" y2="12"/>
+                                                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                                                </svg>
+                                            </div>
+                                            <InputText @bind-Value="companyModel.CState" 
+                                                       class="premium-input" 
+                                                       placeholder=" "
+                                                       @onfocus="() => SetFieldFocus('state', true)"
+                                                       @onblur="() => SetFieldFocus('state', false)" />
+                                            <label class="input-label">State / Province</label>
+                                            <div class="input-highlight"></div>
+                                            <div class="input-border"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Map Preview Placeholder -->
+                                <div class="map-preview">
+                                    <div class="map-placeholder">
+                                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                            <polygon points="1,6 1,22 8,18 16,22 23,18 23,2 16,6 8,2 1,6"/>
+                                            <line x1="8" y1="2" x2="8" y2="18"/>
+                                            <line x1="16" y1="6" x2="16" y2="22"/>
+                                        </svg>
+                                        <span>Location preview will appear here</span>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </section>
+
+                    <!-- Section 3: Contact Information (Bonus Section) -->
+                    <section class="form-section @(showContact ? "section-expanded" : "section-collapsed")">
+                        <div class="section-header" @onclick="ToggleContact">
+                            <div class="section-header-left">
+                                <div class="section-number">03</div>
+                                <div class="section-icon accent-3">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                                    </svg>
+                                </div>
+                                <div class="section-info">
+                                    <h3 class="section-title">Contact Information</h3>
+                                    <p class="section-desc">Primary communication channels and representatives</p>
+                                </div>
+                            </div>
+                            <div class="section-header-right">
+                                <span class="section-badge">Optional</span>
+                                <div class="section-toggle">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="@(showContact ? "18,15 12,9 6,15" : "6,9 12,15 18,9")"/>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (showContact)
+                        {
+                            <div class="section-content">
+                                <div class="info-banner">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="10"/>
+                                        <line x1="12" y1="16" x2="12" y2="12"/>
+                                        <line x1="12" y1="8" x2="12.01" y2="8"/>
+                                    </svg>
+                                    <span>Contact details are optional but recommended for complete company records</span>
+                                </div>
+                                <div class="field-grid">
+                                    <div class="field-wrapper">
+                                        <div class="input-container">
+                                            <div class="input-icon">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                                                    <polyline points="22,6 12,13 2,6"/>
+                                                </svg>
+                                            </div>
+                                            <input type="email" class="premium-input" placeholder=" " />
+                                            <label class="input-label">Primary Email</label>
+                                            <div class="input-highlight"></div>
+                                            <div class="input-border"></div>
+                                        </div>
+                                    </div>
+                                    <div class="field-wrapper">
+                                        <div class="input-container">
+                                            <div class="input-icon">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                                                </svg>
+                                            </div>
+                                            <input type="tel" class="premium-input" placeholder=" " />
+                                            <label class="input-label">Phone Number</label>
+                                            <div class="input-highlight"></div>
+                                            <div class="input-border"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </section>
+
+                    <!-- Footer Actions -->
+                    <footer class="form-footer">
+                        <div class="footer-left">
+                            <div class="autosave-indicator">
+                                <div class="autosave-dot"></div>
+                                <span>Changes auto-saved</span>
+                            </div>
+                        </div>
+                        <div class="footer-actions">
+                            <button type="button" class="btn-secondary" @onclick="HandleDiscard">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                                </svg>
+                                <span>Discard Changes</span>
+                            </button>
+                            <button type="button" class="btn-outline">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                                    <polyline points="17,21 17,13 7,13 7,21"/>
+                                    <polyline points="7,3 7,8 15,8"/>
+                                </svg>
+                                <span>Save Draft</span>
+                            </button>
+                            <button type="submit" class="btn-primary" disabled="@isSaving">
+                                @if (isSaving)
+                                {
+                                    <div class="btn-loader"></div>
+                                    <span>Saving...</span>
+                                }
+                                else
+                                {
+                                    <span>Save Configuration</span>
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <polyline points="9,18 15,12 9,6"/>
+                                    </svg>
+                                }
+                            </button>
+                        </div>
+                    </footer>
+                </EditForm>
+            }
+        </main>
+    </div>
+
+    <!-- Success Toast Notification -->
+    <div class="toast-wrapper @(showToast ? "toast-visible" : "")">
+        <div class="premium-toast">
+            <div class="toast-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                    <polyline points="22,4 12,14.01 9,11.01"/>
+                </svg>
+            </div>
+            <div class="toast-content">
+                <h4>Configuration Saved</h4>
+                <p>Company details have been updated successfully</p>
+            </div>
+            <button class="toast-close" @onclick="() => showToast = false">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+            <div class="toast-progress"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* ============================================
+       CSS CUSTOM PROPERTIES
+       ============================================ */
+    :root {
+        --primary-hue: 252;
+        --primary: hsl(var(--primary-hue), 85%, 55%);
+        --primary-dark: hsl(var(--primary-hue), 85%, 45%);
+        --primary-light: hsl(var(--primary-hue), 85%, 95%);
+        --primary-glow: hsla(var(--primary-hue), 85%, 55%, 0.4);
+        
+        --accent-hue: 165;
+        --accent: hsl(var(--accent-hue), 70%, 45%);
+        --accent-light: hsl(var(--accent-hue), 70%, 95%);
+        
+        --surface: #ffffff;
+        --surface-elevated: #ffffff;
+        --surface-hover: #f8f9fc;
+        --background: #f0f2f7;
+        
+        --text-primary: #1a1d26;
+        --text-secondary: #5c6370;
+        --text-tertiary: #8b919d;
+        --text-inverse: #ffffff;
+        
+        --border: #e4e7ed;
+        --border-strong: #d1d5de;
+        
+        --success: #10b981;
+        --warning: #f59e0b;
+        --error: #ef4444;
+        
+        --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+        --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+        --shadow-lg: 0 12px 40px rgba(0,0,0,0.08);
+        --shadow-xl: 0 24px 80px rgba(0,0,0,0.12);
+        --shadow-glow: 0 0 40px var(--primary-glow);
+        
+        --radius-sm: 8px;
+        --radius-md: 12px;
+        --radius-lg: 16px;
+        --radius-xl: 24px;
+        
+        --timing-fast: 150ms;
+        --timing-normal: 250ms;
+        --timing-slow: 400ms;
+        --easing: cubic-bezier(0.4, 0, 0.2, 1);
+        --easing-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* ============================================
+       BASE & LAYOUT
+       ============================================ */
+    .config-page-wrapper {
+        min-height: 100vh;
+        background: var(--background);
+        position: relative;
+        overflow-x: hidden;
+    }
+
+    .config-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 32px 24px;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* ============================================
+       AMBIENT BACKGROUND
+       ============================================ */
+    .ambient-bg {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+    }
+
+    .gradient-orb {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(80px);
+        opacity: 0.5;
+        animation: float 20s ease-in-out infinite;
+    }
+
+    .orb-1 {
+        width: 600px;
+        height: 600px;
+        background: linear-gradient(135deg, hsla(var(--primary-hue), 85%, 65%, 0.3), transparent);
+        top: -200px;
+        right: -200px;
+        animation-delay: 0s;
+    }
+
+    .orb-2 {
+        width: 400px;
+        height: 400px;
+        background: linear-gradient(135deg, hsla(var(--accent-hue), 70%, 55%, 0.25), transparent);
+        bottom: -100px;
+        left: -100px;
+        animation-delay: -7s;
+    }
+
+    .orb-3 {
+        width: 300px;
+        height: 300px;
+        background: linear-gradient(135deg, hsla(280, 70%, 60%, 0.2), transparent);
+        top: 40%;
+        left: 50%;
+        animation-delay: -14s;
+    }
+
+    .mesh-overlay {
+        position: absolute;
+        inset: 0;
+        background-image: 
+            radial-gradient(circle at 1px 1px, rgba(0,0,0,0.02) 1px, transparent 0);
+        background-size: 32px 32px;
+    }
+
+    @@keyframes float {
+        0%, 100% { transform: translate(0, 0) scale(1); }
+        33% { transform: translate(30px, -30px) scale(1.05); }
+        66% { transform: translate(-20px, 20px) scale(0.95); }
+    }
+
+    /* ============================================
+       HEADER
+       ============================================ */
+    .config-header {
+        background: var(--surface);
+        border-radius: var(--radius-xl);
+        margin-bottom: 24px;
+        box-shadow: var(--shadow-md);
+        overflow: hidden;
+        border: 1px solid var(--border);
+    }
+
+    .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 28px 32px;
+        gap: 24px;
+    }
+
+    .breadcrumb-nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .breadcrumb-link {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--primary);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 500;
+        transition: all var(--timing-fast) var(--easing);
+    }
+
+    .breadcrumb-link:hover {
+        color: var(--primary-dark);
+    }
+
+    .breadcrumb-separator {
+        color: var(--text-tertiary);
+    }
+
+    .breadcrumb-current {
+        color: var(--text-tertiary);
+        font-size: 13px;
+    }
+
+    .header-title {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0 0 6px 0;
+        letter-spacing: -0.5px;
+    }
+
+    .header-subtitle {
+        font-size: 14px;
+        color: var(--text-secondary);
+        margin: 0;
+    }
+
+    .header-right {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .status-indicator {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-ready {
+        background: var(--accent-light);
+        color: var(--accent);
+    }
+
+    .status-loading {
+        background: #fef3c7;
+        color: var(--warning);
+    }
+
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: pulse 2s ease-in-out infinite;
+    }
+
+    @@keyframes pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.5; transform: scale(0.9); }
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .icon-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all var(--timing-fast) var(--easing);
+    }
+
+    .icon-btn:hover {
+        background: var(--surface-hover);
+        border-color: var(--border-strong);
+        color: var(--text-primary);
+    }
+
+    .header-decoration {
+        padding: 0 32px 4px;
+    }
+
+    .decoration-line {
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary), var(--accent), var(--primary));
+        background-size: 200% 100%;
+        border-radius: 2px;
+        animation: shimmer 3s linear infinite;
+    }
+
+    @@keyframes shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    /* ============================================
+       MAIN CONTENT
+       ============================================ */
+    .config-main {
+        background: var(--surface);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-md);
+        border: 1px solid var(--border);
+        overflow: hidden;
+    }
+
+    .config-form {
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* ============================================
+       LOADING STATE
+       ============================================ */
+    .loading-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 80px 40px;
+        text-align: center;
+    }
+
+    .loader-container {
+        position: relative;
+        width: 80px;
+        height: 80px;
+        margin-bottom: 24px;
+    }
+
+    .loader-ring {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 3px solid var(--border);
+        border-top-color: var(--primary);
+        animation: spin 1s linear infinite;
+    }
+
+    .loader-ring-inner {
+        position: absolute;
+        inset: 8px;
+        border-radius: 50%;
+        border: 3px solid transparent;
+        border-top-color: var(--accent);
+        animation: spin 0.8s linear infinite reverse;
+    }
+
+    .loader-pulse {
+        position: absolute;
+        inset: 20px;
+        background: var(--primary-light);
+        border-radius: 50%;
+        animation: loader-pulse 1.5s ease-in-out infinite;
+    }
+
+    @@keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    @@keyframes loader-pulse {
+        0%, 100% { opacity: 0.3; transform: scale(0.8); }
+        50% { opacity: 1; transform: scale(1); }
+    }
+
+    .loading-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0 0 8px 0;
+    }
+
+    .loading-text {
+        font-size: 14px;
+        color: var(--text-secondary);
+        margin: 0 0 24px 0;
+    }
+
+    .loading-progress {
+        width: 200px;
+        height: 4px;
+        background: var(--border);
+        border-radius: 2px;
+        overflow: hidden;
+    }
+
+    .progress-bar {
+        height: 100%;
+        width: 30%;
+        background: linear-gradient(90deg, var(--primary), var(--accent));
+        border-radius: 2px;
+        animation: progress-indeterminate 1.5s ease-in-out infinite;
+    }
+
+    @@keyframes progress-indeterminate {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(400%); }
+    }
+
+    /* ============================================
+       FORM PROGRESS
+       ============================================ */
+    .form-progress {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 20px 32px;
+        background: linear-gradient(135deg, var(--primary-light), var(--accent-light));
+        border-bottom: 1px solid var(--border);
+    }
+
+    .progress-track {
+        flex: 1;
+        height: 6px;
+        background: rgba(255,255,255,0.7);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--primary), var(--accent));
+        border-radius: 3px;
+        transition: width var(--timing-slow) var(--easing);
+    }
+
+    .progress-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--primary-dark);
+        white-space: nowrap;
+    }
+
+    /* ============================================
+       FORM SECTIONS
+       ============================================ */
+    .form-section {
+        border-bottom: 1px solid var(--border);
+        transition: all var(--timing-normal) var(--easing);
+    }
+
+    .form-section:last-of-type {
+        border-bottom: none;
+    }
+
+    .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 32px;
+        cursor: pointer;
+        transition: all var(--timing-fast) var(--easing);
+        user-select: none;
+    }
+
+    .section-header:hover {
+        background: var(--surface-hover);
+    }
+
+    .section-header-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .section-number {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-tertiary);
+        letter-spacing: 1px;
+    }
+
+    .section-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 12px var(--primary-glow);
+    }
+
+    .section-icon.accent-2 {
+        background: linear-gradient(135deg, var(--accent), hsl(var(--accent-hue), 70%, 35%));
+        box-shadow: 0 4px 12px hsla(var(--accent-hue), 70%, 45%, 0.4);
+    }
+
+    .section-icon.accent-3 {
+        background: linear-gradient(135deg, hsl(280, 70%, 55%), hsl(280, 70%, 45%));
+        box-shadow: 0 4px 12px hsla(280, 70%, 55%, 0.4);
+    }
+
+    .section-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .section-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .section-desc {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin: 0;
+    }
+
+    .section-header-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .section-status {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all var(--timing-fast) var(--easing);
+    }
+
+    .section-status.complete {
+        background: var(--success);
+        color: white;
+    }
+
+    .section-status.incomplete {
+        background: var(--border);
+    }
+
+    .section-badge {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 4px 10px;
+        border-radius: 12px;
+        background: var(--surface-hover);
+        color: var(--text-tertiary);
+    }
+
+    .section-toggle {
+        width: 32px;
+        height: 32px;
+        border-radius: var(--radius-sm);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-tertiary);
+        transition: all var(--timing-fast) var(--easing);
+    }
+
+    .section-header:hover .section-toggle {
+        background: var(--border);
+        color: var(--text-primary);
+    }
+
+    .section-content {
+        padding: 0 32px 32px;
+        animation: slideDown var(--timing-normal) var(--easing);
+    }
+
+    @@keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* ============================================
+       FIELD GRID
+       ============================================ */
+    .field-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px;
+    }
+
+    .field-wrapper {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .field-wrapper.field-large {
+        grid-column: span 2;
+    }
+
+    .field-wrapper.field-full {
+        grid-column: 1 / -1;
+    }
+
+    /* ============================================
+       INPUT STYLING
+       ============================================ */
+    .input-container {
+        position: relative;
+        background: var(--surface-hover);
+        border-radius: var(--radius-md);
+        transition: all var(--timing-fast) var(--easing);
+    }
+
+    .input-container:hover {
+        background: #f0f2f7;
+    }
+
+    .input-container.focused {
+        background: var(--surface);
+        box-shadow: var(--shadow-glow);
+    }
+
+    .input-icon {
+        position: absolute;
+        left: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-tertiary);
+        z-index: 1;
+        transition: color var(--timing-fast) var(--easing);
+    }
+
+    .input-container.focused .input-icon,
+    .input-container.has-value .input-icon {
+        color: var(--primary);
+    }
+
+    .premium-input {
+        width: 100%;
+        padding: 20px 16px 8px 52px;
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--text-primary);
+        background: transparent;
+        border: none;
+        outline: none;
+        border-radius: var(--radius-md);
+    }
+
+    .premium-input::placeholder {
+        color: transparent;
+    }
+
+    .premium-input.mono-text {
+        font-family: 'SF Mono', 'Fira Code', monospace;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .input-label {
+        position: absolute;
+        left: 52px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-tertiary);
+        pointer-events: none;
+        transition: all var(--timing-fast) var(--easing);
+        transform-origin: left center;
+    }
+
+    .input-container.focused .input-label,
+    .input-container.has-value .input-label,
+    .premium-input:not(:placeholder-shown) ~ .input-label {
+        top: 12px;
+        transform: translateY(0);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--primary);
+        letter-spacing: 0.3px;
+    }
+
+    .input-highlight {
+        position: absolute;
+        inset: 0;
+        border-radius: var(--radius-md);
+        border: 2px solid transparent;
+        pointer-events: none;
+        transition: border-color var(--timing-fast) var(--easing);
+    }
+
+    .input-container.focused .input-highlight {
+        border-color: var(--primary);
+    }
+
+    .input-border {
+        position: absolute;
+        bottom: 0;
+        left: 16px;
+        right: 16px;
+        height: 2px;
+        background: var(--border);
+        border-radius: 1px;
+        transition: all var(--timing-fast) var(--easing);
+    }
+
+    .input-container.focused .input-border {
+        background: linear-gradient(90deg, var(--primary), var(--accent));
+        left: 0;
+        right: 0;
+    }
+
+    .input-suffix {
+        position: absolute;
+        right: 16px;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+
+    .suffix-badge {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: var(--primary-light);
+        color: var(--primary);
+    }
+
+    .field-hint {
+        font-size: 12px;
+        color: var(--text-tertiary);
+        padding-left: 4px;
+    }
+
+    .field-error {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--error);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding-left: 4px;
+        animation: shake 0.4s var(--easing);
+    }
+
+    @@keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-4px); }
+        75% { transform: translateX(4px); }
+    }
+
+    /* ============================================
+       MAP PREVIEW
+       ============================================ */
+    .map-preview {
+        margin-top: 24px;
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        border: 2px dashed var(--border);
+    }
+
+    .map-placeholder {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 48px;
+        color: var(--text-tertiary);
+        gap: 12px;
+    }
+
+    .map-placeholder span {
+        font-size: 13px;
+    }
+
+    /* ============================================
+       INFO BANNER
+       ============================================ */
+    .info-banner {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 18px;
+        background: #e0f2fe;
+        border-radius: var(--radius-md);
+        margin-bottom: 24px;
+        color: #0369a1;
+        font-size: 13px;
+    }
+
+    /* ============================================
+       FOOTER
+       ============================================ */
+    .form-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 24px 32px;
+        background: linear-gradient(180deg, var(--surface), var(--surface-hover));
+        border-top: 1px solid var(--border);
+    }
+
+    .autosave-indicator {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text-tertiary);
+    }
+
+    .autosave-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--success);
+        animation: pulse 2s ease-in-out infinite;
+    }
+
+    .footer-actions {
+        display: flex;
+        gap: 12px;
+    }
+
+    .btn-secondary,
+    .btn-outline,
+    .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px 24px;
+        font-size: 14px;
+        font-weight: 600;
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        transition: all var(--timing-fast) var(--easing);
+        border: none;
+    }
+
+    .btn-secondary {
+        background: transparent;
+        color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+        background: var(--surface-hover);
+        color: var(--error);
+    }
+
+    .btn-outline {
+        background: var(--surface);
+        color: var(--text-primary);
+        border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover {
+        background: var(--surface-hover);
+        border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: var(--text-inverse);
+        box-shadow: 0 4px 12px var(--primary-glow);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px var(--primary-glow);
+    }
+
+    .btn-primary:active:not(:disabled) {
+        transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+
+    .btn-loader {
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(255,255,255,0.3);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+
+    /* ============================================
+       TOAST
+       ============================================ */
+    .toast-wrapper {
+        position: fixed;
+        bottom: 32px;
+        right: 32px;
+        z-index: 1000;
+        transform: translateY(150%);
+        opacity: 0;
+        transition: all var(--timing-normal) var(--easing);
+    }
+
+    .toast-wrapper.toast-visible {
+        transform: translateY(0);
+        opacity: 1;
+    }
+
+    .premium-toast {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 16px 20px;
+        background: var(--surface);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-xl);
+        border: 1px solid var(--border);
+        position: relative;
+        overflow: hidden;
+        min-width: 320px;
+    }
+
+    .toast-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--radius-md);
+        background: linear-gradient(135deg, var(--success), hsl(160, 84%, 35%));
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .toast-content h4 {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0 0 2px 0;
+    }
+
+    .toast-content p {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin: 0;
+    }
+
+    .toast-close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 28px;
+        height: 28px;
+        border-radius: var(--radius-sm);
+        border: none;
+        background: transparent;
+        color: var(--text-tertiary);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all var(--timing-fast) var(--easing);
+    }
+
+    .toast-close:hover {
+        background: var(--surface-hover);
+        color: var(--text-primary);
+    }
+
+    .toast-progress {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--success), hsl(160, 84%, 45%));
+        animation: toast-progress 4s linear forwards;
+    }
+
+    @@keyframes toast-progress {
+        from { transform: scaleX(1); transform-origin: left; }
+        to { transform: scaleX(0); transform-origin: left; }
+    }
+
+    /* ============================================
+       RESPONSIVE
+       ============================================ */
+    @@media (max-width: 768px) {
+        .config-container {
+            padding: 16px;
+        }
+
+        .header-content {
+            flex-direction: column;
+            padding: 20px 24px;
+        }
+
+        .header-right {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+        .field-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .field-wrapper.field-large {
+            grid-column: span 1;
+        }
+
+        .section-header,
+        .section-content,
+        .form-footer {
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
+        .footer-actions {
+            flex-direction: column;
+            width: 100%;
+        }
+
+        .btn-secondary,
+        .btn-outline,
+        .btn-primary {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .form-footer {
+            flex-direction: column;
+            gap: 16px;
+        }
+    }
+</style>
+
+@code {
+    [Parameter]
+    public long Id { get; set; }
+
+    private Company? companyModel;
+    private bool showGeneral = true;
+    private bool showAddress = true;
+    private bool showContact = false;
+    private bool showToast = false;
+    private bool isSaving = false;
+    private HashSet<string> focusedFields = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCompanyData();
+    }
+
+    private async Task LoadCompanyData()
+    {
+        // Simulate loading delay for demo
+        await Task.Delay(800);
+        
+        using var context = await DbFactory.CreateDbContextAsync();
+        
+        if (Id > 0)
+        {
+            companyModel = await context.Company.FindAsync(Id);
+        }
+        
+        companyModel ??= new Company();
+    }
+
+    private void ToggleGeneral() => showGeneral = !showGeneral;
+    private void ToggleAddress() => showAddress = !showAddress;
+    private void ToggleContact() => showContact = !showContact;
+
+    private void SetFieldFocus(string fieldName, bool isFocused)
+    {
+        if (isFocused)
+            focusedFields.Add(fieldName);
+        else
+            focusedFields.Remove(fieldName);
+    }
+
+    private bool IsFieldFocused(string fieldName) => focusedFields.Contains(fieldName);
+
+    private int CalculateProgress()
+    {
+        if (companyModel == null) return 0;
+        
+        int filledFields = 0;
+        int totalFields = 5;
+        
+        if (!string.IsNullOrWhiteSpace(companyModel.CompanyName)) filledFields++;
+        if (!string.IsNullOrWhiteSpace(companyModel.CompanyCode)) filledFields++;
+        if (!string.IsNullOrWhiteSpace(companyModel.GSTINNo)) filledFields++;
+        if (!string.IsNullOrWhiteSpace(companyModel.CAdd1)) filledFields++;
+        if (!string.IsNullOrWhiteSpace(companyModel.CCity)) filledFields++;
+        
+        return (int)((filledFields / (double)totalFields) * 100);
+    }
+
+    private bool IsSectionComplete(string section)
+    {
+        if (companyModel == null) return false;
+        
+        return section switch
+        {
+            "general" => !string.IsNullOrWhiteSpace(companyModel.CompanyName),
+            "address" => !string.IsNullOrWhiteSpace(companyModel.CAdd1) && 
+                         !string.IsNullOrWhiteSpace(companyModel.CCity),
+            _ => false
+        };
+    }
+
+    private async Task HandleUpdate()
+    {
+        isSaving = true;
+        StateHasChanged();
+        
+        try
+        {
+            using var context = await DbFactory.CreateDbContextAsync();
+            
+            if (Id > 0)
+            {
+                context.Update(companyModel);
+            }
+            else
+            {
+                context.Add(companyModel);
+            }
+            
+            await context.SaveChangesAsync();
+            
+            // Show success toast
+            showToast = true;
+            StateHasChanged();
+            
+            // Auto-hide toast after 4 seconds
+            await Task.Delay(4000);
+            showToast = false;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void HandleDiscard()
+    {
+        NavigationManager.NavigateTo("/company");
+    }
+}
